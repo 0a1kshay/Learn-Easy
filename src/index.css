@@ -1,0 +1,178 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Dark Mode (Default) */
+  body {
+    @apply bg-gradient-to-br from-slate-950 via-purple-950 to-slate-900 text-white;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow-x: hidden;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  /* Light Mode */
+  :root:not(.dark) body,
+  html:not(.dark) body {
+    @apply bg-gradient-to-br from-slate-50 via-purple-50 to-blue-50 text-slate-900;
+  }
+}
+
+@layer components {
+  /* Glassmorphism effect - Dark Mode */
+  .glass {
+    @apply bg-white/10 backdrop-blur-md border border-white/20;
+    transition: all 0.3s ease;
+  }
+
+  /* Glassmorphism effect - Light Mode */
+  :root:not(.dark) .glass,
+  html:not(.dark) .glass {
+    @apply bg-white/60 backdrop-blur-md border border-slate-200/60 shadow-lg;
+  }
+
+  .glass-light {
+    @apply bg-white/60 backdrop-blur-md border border-white/40;
+  }
+
+  /* Neon glow effect - Dark Mode */
+  .neon-glow {
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.5),
+                0 0 40px rgba(99, 102, 241, 0.3),
+                0 0 60px rgba(99, 102, 241, 0.1);
+  }
+
+  /* Neon glow effect - Light Mode */
+  :root:not(.dark) .neon-glow,
+  html:not(.dark) .neon-glow {
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.3),
+                0 0 30px rgba(99, 102, 241, 0.2),
+                0 0 45px rgba(99, 102, 241, 0.1);
+  }
+
+  .neon-text {
+    text-shadow: 0 0 10px rgba(99, 102, 241, 0.8),
+                 0 0 20px rgba(99, 102, 241, 0.6),
+                 0 0 30px rgba(99, 102, 241, 0.4);
+  }
+
+  /* Neon text - Light Mode */
+  :root:not(.dark) .neon-text,
+  html:not(.dark) .neon-text {
+    text-shadow: 0 0 5px rgba(99, 102, 241, 0.5),
+                 0 0 10px rgba(99, 102, 241, 0.3),
+                 0 0 15px rgba(99, 102, 241, 0.2);
+  }
+
+  /* Custom scrollbar - Dark Mode */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-slate-900/50 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-primary/50 rounded-full hover:bg-primary/70;
+  }
+
+  /* Custom scrollbar - Light Mode */
+  :root:not(.dark) .custom-scrollbar::-webkit-scrollbar-track,
+  html:not(.dark) .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-slate-200/50 rounded-full;
+  }
+
+  :root:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb,
+  html:not(.dark) .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-primary/70 rounded-full hover:bg-primary/90;
+  }
+
+  /* Gradient borders */
+  .gradient-border {
+    position: relative;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.1));
+    border-radius: 1rem;
+  }
+
+  .gradient-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 1rem;
+    padding: 2px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+}
+
+@layer utilities {
+  /* Animation delays */
+  .animation-delay-200 {
+    animation-delay: 200ms;
+  }
+  
+  .animation-delay-400 {
+    animation-delay: 400ms;
+  }
+  
+  .animation-delay-600 {
+    animation-delay: 600ms;
+  }
+
+  /* Particle background */
+  .particles-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Light mode text colors */
+  :root:not(.dark) .text-white,
+  html:not(.dark) .text-white {
+    color: rgb(15 23 42) !important; /* slate-900 */
+  }
+
+  :root:not(.dark) .text-gray-300,
+  html:not(.dark) .text-gray-300 {
+    color: rgb(71 85 105) !important; /* slate-600 */
+  }
+
+  :root:not(.dark) .text-gray-400,
+  html:not(.dark) .text-gray-400 {
+    color: rgb(100 116 139) !important; /* slate-500 */
+  }
+
+  :root:not(.dark) .text-gray-500,
+  html:not(.dark) .text-gray-500 {
+    color: rgb(148 163 184) !important; /* slate-400 */
+  }
+}
+
+/* Loading animation */
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.shimmer {
+  animation: shimmer 2s infinite linear;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 1000px 100%;
+}
