@@ -1,18 +1,44 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Trophy, Medal, TrendingUp, Users, UserPlus } from 'lucide-react';
 import { PageContainer } from '../components/Layout';
 import { Card, Avatar, Button } from '../components/UI';
 import { useLeaderboardStore, useUserStore } from '../store';
+import { leaderboardAPI } from '../services/api';
 
 /**
  * Leaderboard Page - Competitive rankings
  * Features: Top players, friend rankings, avatars
  */
 export const Leaderboard = () => {
-  const { leaderboard, friends } = useLeaderboardStore();
+  const { leaderboard, friends, setLeaderboard } = useLeaderboardStore();
   const user = useUserStore((state) => state.user);
   const [selectedTab, setSelectedTab] = useState('global');
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Fetch leaderboard data on mount
+  useEffect(() => {
+    const fetchLeaderboard = async () => {
+      setIsLoading(true);
+      try {
+        const result = await leaderboardAPI.get(50);
+        if (result.success && result.data) {
+          // Update store with fetched data
+          if (setLeaderboard) {
+            setLeaderboard(result.data);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch leaderboard:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (selectedTab === 'global') {
+      fetchLeaderboard();
+    }
+  }, [selectedTab]);
 
   const getRankColor = (rank) => {
     if (rank === 1) return 'text-yellow-400';

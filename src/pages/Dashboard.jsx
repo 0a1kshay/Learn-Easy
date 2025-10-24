@@ -9,10 +9,11 @@ import { QuestBoard } from '../components/gamification/QuestBoard';
 import { LevelUpAnimation } from '../components/gamification/LevelUpAnimation';
 import { ShineEffect } from '../components/effects/ShineEffect';
 import { ConfettiCannon } from '../components/effects/ConfettiCannon';
+import { AIWeaknessDetector, CodeBattle } from '../components';
 
 /**
  * Dashboard Page - User's main learning hub
- * Features: Progress overview, XP, badges, recommended lessons, daily quests
+ * Features: Progress overview, XP, badges, recommended lessons, daily quests, AI insights
  */
 export const Dashboard = () => {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export const Dashboard = () => {
   const { achievements, dailyQuests } = useAchievementsStore();
   const [showLevelUp, setShowLevelUp] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [showBattle, setShowBattle] = useState(false);
 
   const recentAchievements = achievements.filter((a) => a.unlocked).slice(-3);
 
@@ -97,6 +99,24 @@ export const Dashboard = () => {
             </Card>
           </motion.div>
 
+          {/* Battle CTA */}
+          <motion.div variants={itemVariants} className="mb-8">
+            <Card className="bg-gradient-to-r from-purple-600/20 to-pink-600/20 border-purple-500/50 cursor-pointer hover:scale-[1.02] transition-transform" onClick={() => setShowBattle(true)}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="text-5xl">⚔️</div>
+                  <div>
+                    <h3 className="text-2xl font-bold mb-1">Code Battle Arena</h3>
+                    <p className="text-gray-300">Challenge other players in real-time coding duels!</p>
+                  </div>
+                </div>
+                <Button className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold px-6 py-3 rounded-xl hover:scale-105 transition-transform">
+                  Find Match
+                </Button>
+              </div>
+            </Card>
+          </motion.div>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column - Courses & Lessons */}
             <div className="lg:col-span-2 space-y-6">
@@ -150,26 +170,9 @@ export const Dashboard = () => {
                 </div>
               </motion.div>
 
-              {/* AI Recommendations */}
+              {/* AI Weakness Detector */}
               <motion.div variants={itemVariants}>
-                <Card className="bg-gradient-to-br from-purple-900/30 to-pink-900/30 border-2 border-purple-500/30">
-                  <div className="flex items-start gap-4">
-                    <div className="text-5xl">🤖</div>
-                    <div className="flex-1">
-                      <h3 className="text-xl font-semibold mb-2 flex items-center gap-2">
-                        <Zap className="text-yellow-400" />
-                        AI Recommendation
-                      </h3>
-                      <p className="text-gray-300 mb-4">
-                        Based on your progress, we recommend focusing on <strong>Data Structures</strong> next.
-                        You're doing great with Python! 🎉
-                      </p>
-                      <Button size="sm" onClick={() => navigate('/courses/3')}>
-                        Start Learning
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
+                <AIWeaknessDetector />
               </motion.div>
             </div>
 
@@ -247,6 +250,13 @@ export const Dashboard = () => {
                     <Button
                       variant="ghost"
                       className="w-full justify-start"
+                      onClick={() => navigate('/lessons/demo')}
+                    >
+                      🎯 Marker-Based AR
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start"
                       onClick={() => navigate('/leaderboard')}
                     >
                       🏆 View Leaderboard
@@ -294,6 +304,9 @@ export const Dashboard = () => {
           isActive={showConfetti}
           onComplete={() => setShowConfetti(false)}
         />
+      )}
+      {showBattle && (
+        <CodeBattle onClose={() => setShowBattle(false)} />
       )}
     </PageContainer>
   );

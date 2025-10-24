@@ -49,15 +49,18 @@ const Confetti = ({ show }) => {
  * Features: Badges, achievements, daily quests, streak, confetti
  */
 export const Achievements = () => {
-  const { achievements, badges, dailyQuests, unlockAchievement } = useAchievementsStore();
+  const { achievements, dailyQuests, unlockAchievement } = useAchievementsStore();
   const user = useUserStore((state) => state.user);
   const [selectedTab, setSelectedTab] = useState('achievements');
   const [showConfetti, setShowConfetti] = useState(false);
   const [selectedAchievement, setSelectedAchievement] = useState(null);
 
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
-  const totalCount = achievements.length;
-  const completionRate = Math.floor((unlockedCount / totalCount) * 100);
+  // Ensure data is always an array
+  const safeAchievements = achievements || [];
+  const safeDailyQuests = dailyQuests || [];
+  const unlockedCount = safeAchievements.filter((a) => a.unlocked).length;
+  const totalCount = safeAchievements.length;
+  const completionRate = totalCount > 0 ? Math.floor((unlockedCount / totalCount) * 100) : 0;
 
   const handleAchievementClick = (achievement) => {
     setSelectedAchievement(achievement);
@@ -107,13 +110,13 @@ export const Achievements = () => {
 
           <Card glow>
             <div className="text-4xl mb-2">⭐</div>
-            <h3 className="text-3xl font-bold neon-text">{badges.length}</h3>
+            <h3 className="text-3xl font-bold neon-text">{unlockedCount}</h3>
             <p className="text-gray-400 text-sm">Badges Earned</p>
           </Card>
 
           <Card glow>
             <div className="text-4xl mb-2">🔥</div>
-            <h3 className="text-3xl font-bold neon-text">7</h3>
+            <h3 className="text-3xl font-bold neon-text">{user?.streak || 0}</h3>
             <p className="text-gray-400 text-sm">Day Streak</p>
           </Card>
 
@@ -176,7 +179,7 @@ export const Achievements = () => {
               exit={{ opacity: 0, y: -20 }}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
             >
-              {achievements.map((achievement, index) => (
+              {safeAchievements.map((achievement, index) => (
                 <motion.div
                   key={achievement.id}
                   initial={{ opacity: 0, scale: 0.9 }}
@@ -230,7 +233,7 @@ export const Achievements = () => {
               <Card>
                 <h2 className="text-2xl font-bold mb-6">Your Badge Collection</h2>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-                  {badges.map((badge) => (
+                  {safeAchievements.filter(a => a.unlocked).map((badge) => (
                     <Badge
                       key={badge.id}
                       icon={badge.icon}
@@ -270,7 +273,7 @@ export const Achievements = () => {
                 </div>
 
                 <div className="space-y-4">
-                  {dailyQuests.map((quest, index) => (
+                  {safeDailyQuests.map((quest, index) => (
                     <motion.div
                       key={quest.id}
                       initial={{ opacity: 0, x: -20 }}

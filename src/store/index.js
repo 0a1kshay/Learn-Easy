@@ -1,22 +1,29 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { courses as coursesData, badges as badgesData, dailyQuests as questsData } from '../data/courses';
 
 /**
  * User Store - Manages user profile, progress, and authentication state
  */
-export const useUserStore = create((set) => ({
+export const useUserStore = create(persist((set, get) => ({
   user: {
-    id: '1',
-    username: 'CodeMaster',
-    email: 'student@codequest.ar',
+    id: null,
+    username: 'Guest',
+    email: '',
     avatar: '🚀',
-    level: 12,
-    xp: 3450,
-    xpToNextLevel: 5000,
-    totalXP: 15450,
-    rank: 42,
-    joinedDate: '2024-09-01',
+    level: 1,
+    xp: 0,
+    xpToNextLevel: 1000,
+    totalXP: 0,
+    rank: 0,
+    joinedDate: new Date().toISOString().split('T')[0],
+    completedLessons: 0,
+    streak: 0,
+    lastActiveDate: new Date().toDateString(),
+    dailyLessonsCount: 0,
+    completedLessonIds: []
   },
-  isAuthenticated: true,
+  isAuthenticated: false,
   updateUser: (userData) => set((state) => ({
     user: { ...state.user, ...userData }
   })),
@@ -25,11 +32,13 @@ export const useUserStore = create((set) => ({
     const newTotalXP = state.user.totalXP + amount;
     let newLevel = state.user.level;
     let remaining = newXP;
+    let newXPToNext = state.user.xpToNextLevel;
 
-    // Level up logic
-    if (newXP >= state.user.xpToNextLevel) {
+    // Level up logic - can level up multiple times
+    while (remaining >= newXPToNext) {
       newLevel += 1;
-      remaining = newXP - state.user.xpToNextLevel;
+      remaining = remaining - newXPToNext;
+      newXPToNext = Math.floor(newXPToNext * 1.3); // 30% increase per level
     }
 
     return {
@@ -38,94 +47,218 @@ export const useUserStore = create((set) => ({
         xp: remaining,
         level: newLevel,
         totalXP: newTotalXP,
+        xpToNextLevel: newXPToNext,
       }
     };
   }),
+  addCompletedLesson: (lessonId) => set((state) => {
+    if (state.user.completedLessonIds.includes(lessonId)) return state;
+    return {
+      user: {
+        ...state.user,
+        completedLessonIds: [...state.user.completedLessonIds, lessonId],
+        completedLessons: state.user.completedLessons + 1
+      }
+    };
+  }),
+  updateStreak: () => {
+    const today = new Date().toDateString();
+    const state = get();
+    const lastDate = new Date(state.user.lastActiveDate);
+    const todayDate = new Date(today);
+    const diffTime = Math.abs(todayDate - lastDate);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (state.user.lastActiveDate !== today) {
+      set((state) => ({
+        user: {
+          ...state.user,
+          lastActiveDate: today,
+          dailyLessonsCount: 1,
+          streak: diffDays === 1 ? state.user.streak + 1 : 1
+        }
+      }));
+    } else {
+      set((state) => ({
+        user: {
+          ...state.user,
+          dailyLessonsCount: state.user.dailyLessonsCount + 1
+        }
+      }));
+    }
+  },
   logout: () => set({ isAuthenticated: false }),
+}), {
+  name: 'user-storage',
 }));
 
 /**
  * Achievements Store - Manages badges, achievements, and quests
  */
-export const useAchievementsStore = create((set) => ({
-  achievements: [
-    { id: 1, name: 'First Steps', description: 'Complete your first lesson', icon: '🎯', unlocked: true, unlockedAt: '2024-09-02' },
-    { id: 2, name: 'Loop Master', description: 'Master all loop concepts', icon: '🔄', unlocked: true, unlockedAt: '2024-09-15' },
-    { id: 3, name: 'Array Ninja', description: 'Complete all array challenges', icon: '⚡', unlocked: true, unlockedAt: '2024-10-01' },
-    { id: 4, name: 'Function Pro', description: 'Write 50 functions', icon: '🎪', unlocked: false },
-    { id: 5, name: 'Bug Hunter', description: 'Fix 25 code bugs', icon: '🐛', unlocked: false },
-    { id: 6, name: 'AR Explorer', description: 'Complete 10 AR lessons', icon: '🥽', unlocked: true, unlockedAt: '2024-10-10' },
-  ],
-  badges: [
-    { id: 1, name: 'Early Bird', icon: '🌅', rarity: 'common' },
-    { id: 2, name: 'Night Owl', icon: '🦉', rarity: 'common' },
-    { id: 3, name: 'Speed Demon', icon: '⚡', rarity: 'rare' },
-    { id: 4, name: 'Perfect Score', icon: '💯', rarity: 'epic' },
-  ],
-  dailyQuests: [
-    { id: 1, title: 'Complete 3 lessons', progress: 2, target: 3, reward: 100, icon: '📚' },
-    { id: 2, title: 'Solve 5 challenges', progress: 5, target: 5, reward: 150, completed: true, icon: '🎯' },
-    { id: 3, title: 'Help a friend', progress: 0, target: 1, reward: 50, icon: '🤝' },
-  ],
-  unlockAchievement: (achievementId) => set((state) => ({
-    achievements: state.achievements.map(a =>
-      a.id === achievementId ? { ...a, unlocked: true, unlockedAt: new Date().toISOString() } : a
-    )
+export const useAchievementsStore = create(persist((set, get) => ({
+  achievements: badgesData.map(badge => ({
+    ...badge,
+    unlocked: false,
+    unlockedAt: null,
+    progress: 0
   })),
+  recentAchievements: [],
+  dailyQuests: questsData,
+  unlockAchievement: (achievementId) => {
+    const state = get();
+    const achievement = state.achievements.find(a => a.id === achievementId);
+    
+    if (!achievement || achievement.unlocked) return;
+
+    set((state) => ({
+      achievements: state.achievements.map(a =>
+        a.id === achievementId ? { ...a, unlocked: true, unlockedAt: new Date().toISOString() } : a
+      ),
+      recentAchievements: [
+        { ...achievement, unlocked: true, unlockedAt: new Date().toISOString() },
+        ...state.recentAchievements
+      ].slice(0, 10) // Keep last 10
+    }));
+
+    // Award XP for achievement
+    if (achievement.xpReward) {
+      useUserStore.getState().addXP(achievement.xpReward);
+    }
+  },
+  checkAchievements: () => {
+    const userState = useUserStore.getState();
+    const lessonState = useLessonsStore.getState();
+    const state = get();
+
+    state.achievements.forEach(achievement => {
+      if (achievement.unlocked) return;
+
+      const req = achievement.requirement;
+      let shouldUnlock = false;
+
+      switch (req.type) {
+        case 'lessons_complete':
+          shouldUnlock = userState.user.completedLessons >= req.count;
+          break;
+        case 'course_complete':
+          const course = lessonState.courses.find(c => c.id === req.courseId);
+          shouldUnlock = course && course.progress === 100;
+          break;
+        case 'lesson_complete':
+          shouldUnlock = req.lessonIds.every(id => 
+            userState.user.completedLessonIds.includes(id)
+          );
+          break;
+        case 'streak':
+          shouldUnlock = userState.user.streak >= req.days;
+          break;
+        case 'daily_lessons':
+          shouldUnlock = userState.user.dailyLessonsCount >= req.count;
+          break;
+        case 'all_courses_complete':
+          shouldUnlock = lessonState.courses.every(c => c.progress === 100);
+          break;
+      }
+
+      if (shouldUnlock) {
+        get().unlockAchievement(achievement.id);
+      }
+    });
+  },
   updateQuestProgress: (questId, progress) => set((state) => ({
     dailyQuests: state.dailyQuests.map(q =>
       q.id === questId ? { ...q, progress, completed: progress >= q.target } : q
     )
   })),
+  resetDailyQuests: () => set({
+    dailyQuests: questsData.map(q => ({ ...q, progress: 0, completed: false }))
+  })
+}), {
+  name: 'achievements-storage',
 }));
 
 /**
  * Lessons Store - Manages lessons, courses, and learning progress
  */
-export const useLessonsStore = create((set) => ({
-  courses: [
-    {
-      id: 1,
-      title: 'Python Basics',
-      description: 'Learn Python fundamentals with AR',
-      progress: 75,
-      totalLessons: 12,
-      completedLessons: 9,
-      icon: '🐍',
-      color: 'from-blue-500 to-cyan-500',
-    },
-    {
-      id: 2,
-      title: 'JavaScript Adventures',
-      description: 'Interactive JS learning',
-      progress: 40,
-      totalLessons: 15,
-      completedLessons: 6,
-      icon: '🟨',
-      color: 'from-yellow-500 to-orange-500',
-    },
-    {
-      id: 3,
-      title: 'Data Structures',
-      description: 'Visualize DS in 3D',
-      progress: 20,
-      totalLessons: 20,
-      completedLessons: 4,
-      icon: '🏗️',
-      color: 'from-purple-500 to-pink-500',
-    },
-  ],
-  currentLesson: {
-    id: 1,
-    courseId: 1,
-    title: 'Understanding Loops',
-    description: 'Learn how loops work with 3D visualization',
-    type: 'loops',
-    difficulty: 'beginner',
-    estimatedTime: '15 min',
-    xpReward: 200,
+export const useLessonsStore = create(persist((set, get) => ({
+  version: 3, // Increment this when courses change to force update
+  courses: coursesData.map(course => ({
+    ...course,
+    completedLessons: 0,
+    progress: 0,
+    unlockedLessons: [course.lessons[0]?.id] // First lesson unlocked
+  })),
+  currentLesson: null,
+  // Force refresh courses from data file
+  refreshCourses: () => {
+    const state = get();
+    const newCourses = coursesData.map(course => {
+      // Keep user progress if course already exists
+      const existingCourse = state.courses.find(c => c.id === course.id);
+      if (existingCourse) {
+        return {
+          ...course,
+          completedLessons: existingCourse.completedLessons || 0,
+          progress: existingCourse.progress || 0,
+          unlockedLessons: existingCourse.unlockedLessons || [course.lessons[0]?.id]
+        };
+      }
+      // New course - start fresh
+      return {
+        ...course,
+        completedLessons: 0,
+        progress: 0,
+        unlockedLessons: [course.lessons[0]?.id]
+      };
+    });
+    set({ courses: newCourses, version: 3 });
   },
   setCurrentLesson: (lesson) => set({ currentLesson: lesson }),
+  completeLesson: (courseId, lessonId) => {
+    const state = get();
+    const course = state.courses.find(c => c.id === courseId);
+    if (!course) return;
+
+    const lessonIndex = course.lessons.findIndex(l => l.id === lessonId);
+    if (lessonIndex === -1) return;
+
+    const lesson = course.lessons[lessonIndex];
+    const nextLesson = course.lessons[lessonIndex + 1];
+
+    // Update user stats
+    const userStore = useUserStore.getState();
+    userStore.addCompletedLesson(lessonId);
+    userStore.addXP(lesson.xp);
+    userStore.updateStreak();
+
+    // Update course progress
+    set((state) => ({
+      courses: state.courses.map(c => {
+        if (c.id !== courseId) return c;
+        
+        const newCompleted = c.completedLessons + 1;
+        const newProgress = Math.floor((newCompleted / c.totalLessons) * 100);
+        const newUnlocked = nextLesson 
+          ? [...c.unlockedLessons, nextLesson.id]
+          : c.unlockedLessons;
+
+        return {
+          ...c,
+          completedLessons: newCompleted,
+          progress: newProgress,
+          unlockedLessons: newUnlocked
+        };
+      })
+    }));
+
+    // Update daily quests
+    const achievementsStore = useAchievementsStore.getState();
+    achievementsStore.updateQuestProgress('quest-1', userStore.user.dailyLessonsCount);
+    achievementsStore.updateQuestProgress('quest-2', userStore.user.totalXP);
+    
+    // Check if any achievements should be unlocked
+    achievementsStore.checkAchievements();
+  },
   updateCourseProgress: (courseId, completedLessons) => set((state) => ({
     courses: state.courses.map(c =>
       c.id === courseId ? {
@@ -135,6 +268,37 @@ export const useLessonsStore = create((set) => ({
       } : c
     )
   })),
+}), {
+  name: 'lessons-storage',
+  version: 3,
+  migrate: (persistedState, version) => {
+    // If version mismatch or no courses, refresh from data
+    if (version < 3 || !persistedState.courses || persistedState.courses.length < 5) {
+      const newCourses = coursesData.map(course => {
+        const existingCourse = persistedState.courses?.find(c => c.id === course.id);
+        if (existingCourse) {
+          return {
+            ...course,
+            completedLessons: existingCourse.completedLessons || 0,
+            progress: existingCourse.progress || 0,
+            unlockedLessons: existingCourse.unlockedLessons || [course.lessons[0]?.id]
+          };
+        }
+        return {
+          ...course,
+          completedLessons: 0,
+          progress: 0,
+          unlockedLessons: [course.lessons[0]?.id]
+        };
+      });
+      return {
+        ...persistedState,
+        courses: newCourses,
+        version: 3
+      };
+    }
+    return persistedState;
+  }
 }));
 
 /**
@@ -162,17 +326,9 @@ export const useThemeStore = create((set) => ({
  * Leaderboard Store - Manages competitive rankings and friends
  */
 export const useLeaderboardStore = create((set) => ({
-  leaderboard: [
-    { id: 1, username: 'CodeNinja', avatar: '🥷', xp: 25000, level: 25, rank: 1 },
-    { id: 2, username: 'PyMaster', avatar: '🐍', xp: 22000, level: 23, rank: 2 },
-    { id: 3, username: 'JSWizard', avatar: '🧙', xp: 20500, level: 22, rank: 3 },
-    { id: 4, username: 'ArrayQueen', avatar: '👑', xp: 18000, level: 20, rank: 4 },
-    { id: 5, username: 'LoopKing', avatar: '🔄', xp: 16000, level: 18, rank: 5 },
-  ],
-  friends: [
-    { id: 2, username: 'PyMaster', avatar: '🐍', status: 'online', lastActive: 'now' },
-    { id: 6, username: 'CodeBuddy', avatar: '🤖', status: 'offline', lastActive: '2h ago' },
-  ],
+  leaderboard: [],
+  friends: [],
+  setLeaderboard: (data) => set({ leaderboard: data }),
   addFriend: (friend) => set((state) => ({
     friends: [...state.friends, friend]
   })),
@@ -182,14 +338,7 @@ export const useLeaderboardStore = create((set) => ({
  * AI Chat Store - Manages AI mentor conversation state
  */
 export const useChatStore = create((set) => ({
-  messages: [
-    {
-      id: 1,
-      sender: 'bot',
-      text: 'Hi! I\'m CodeBot, your AI mentor! How can I help you today?',
-      timestamp: new Date().toISOString(),
-    },
-  ],
+  messages: [],
   isOpen: false,
   isTyping: false,
   toggleChat: () => set((state) => ({ isOpen: !state.isOpen })),

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Mic, MicOff, Sparkles } from 'lucide-react';
 import { useChatStore } from '../store';
 import { Button, Input, LoadingSpinner } from '../components/UI';
+import { aiAPI } from '../services/api';
 
 /**
  * AI Mentor Chat Component - Floating chat assistant
@@ -27,24 +28,38 @@ export const AIChatBot = () => {
 
     // Add user message
     addMessage({ sender: 'user', text: inputValue });
+    const userQuestion = inputValue;
     setInputValue('');
 
-    // Simulate AI response
+    // Call real AI API
     setTyping(true);
-    setTimeout(() => {
-      const responses = [
-        "Great question! Let me help you with that. Loops are fundamental in programming - they let you repeat code efficiently!",
-        "I understand you're working on arrays. Would you like me to show you some visualizations in AR?",
-        "That's a common challenge! Let's break it down step by step. First, let's understand the concept...",
-        "Excellent progress! You're really getting the hang of this. Want to try a more advanced challenge?",
-        "I can help you debug that code. Let me analyze the error you're seeing...",
-      ];
+    try {
+      console.log('Sending AI request:', userQuestion);
+      
+      const result = await aiAPI.ask(userQuestion);
+      
+      console.log('AI response:', result);
+      
+      if (result.success && result.data) {
+        addMessage({
+          sender: 'bot',
+          text: result.data.response,
+        });
+      } else {
+        addMessage({
+          sender: 'bot',
+          text: result.message || "I'm having trouble connecting right now. Please try again!",
+        });
+      }
+    } catch (error) {
+      console.error('AI Chat Error:', error);
       addMessage({
         sender: 'bot',
-        text: responses[Math.floor(Math.random() * responses.length)],
+        text: `Sorry, I couldn't process your question. Error: ${error.message}\n\nPlease check if:\n1. Backend server is running on http://localhost:5000\n2. OpenAI API key is configured in backend/.env`,
       });
+    } finally {
       setTyping(false);
-    }, 1500);
+    }
   };
 
   const handleKeyPress = (e) => {

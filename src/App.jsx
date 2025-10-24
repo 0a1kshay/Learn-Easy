@@ -1,9 +1,11 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Navbar, ParticlesBackground, FloatingChatButton } from './components/Layout';
+import { Background3D } from './components/Background3D';
 import { AIChatBot } from './components/AIChat';
 import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
+import { CourseDetail } from './pages/CourseDetail';
 import { LessonView } from './pages/LessonView';
 import { Achievements } from './pages/Achievements';
 import { Leaderboard } from './pages/Leaderboard';
@@ -45,6 +47,9 @@ function App() {
   return (
     <Router>
       <div className="min-h-screen relative">
+        {/* Immersive 3D Background - Overlays entire site */}
+        <Background3D />
+        
         {/* Animated Background */}
         <ParticlesBackground />
 
@@ -56,8 +61,9 @@ function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/courses/:courseId" element={<CourseDetail />} />
+            <Route path="/lessons/:lessonId" element={<LessonView />} />
             <Route path="/lessons/demo" element={<LessonView />} />
-            <Route path="/courses/:id" element={<LessonView />} />
             <Route path="/achievements" element={<Achievements />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/profile" element={<Profile />} />
@@ -75,3 +81,4 @@ function App() {
 }
 
 export default App;
+

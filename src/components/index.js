@@ -39,8 +39,19 @@ export {
 // Learning Tools
 export { CodePlayground, MiniCodeEditor } from './learning/CodePlayground';
 
+// AI Features
+export { AIExplainer } from './AIExplainer';
+export { AIWeaknessDetector } from './AIWeaknessDetector';
+export { CodeCompilationVisualizer } from './CodeCompilationVisualizer';
+
+// Multiplayer Features
+export { default as CodeBattle } from './CodeBattle';
+
+// AR Features
+export { default as MarkerBasedAR } from './MarkerBasedAR';
+
 // Existing Components
-export { Hero3DScene, ARLessonScene, LoopCubes, CodeSymbol } from './3D';
+export { Hero3DScene, ARLessonScene, CodeSymbol } from './3D';
 export { AIChatBot } from './AIChat';
 export {
   Navbar,

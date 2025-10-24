@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { Sparkles, Target, Gamepad2, Brain } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Card } from '../components/UI';
-import { Hero3DScene } from '../components/3D';
+
 import { ParticlesBackground } from '../components/Layout';
 
 /**
@@ -106,11 +106,6 @@ export const Landing = () => {
             </Button>
           </motion.div>
 
-          {/* 3D Robot Scene */}
-          <motion.div variants={itemVariants} className="mb-16">
-            <Hero3DScene />
-          </motion.div>
-
           {/* Feature Badges */}
           <motion.div
             variants={containerVariants}
@@ -144,16 +139,16 @@ export const Landing = () => {
             ))}
           </motion.div>
 
-          {/* Stats Section */}
+          {/* Stats Section - Data will be loaded dynamically */}
           <motion.div
             variants={itemVariants}
             className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto"
           >
             {[
-              { value: '10K+', label: 'Students' },
-              { value: '500+', label: 'Lessons' },
-              { value: '50+', label: 'AR Modules' },
-              { value: '98%', label: 'Success Rate' },
+              { value: '0', label: 'Students' },
+              { value: '0', label: 'Lessons' },
+              { value: '0', label: 'AR Modules' },
+              { value: '0%', label: 'Success Rate' },
             ].map((stat, index) => (
               <motion.div
                 key={index}
@@ -174,30 +169,11 @@ export const Landing = () => {
             ))}
           </motion.div>
 
-          {/* Testimonials */}
+          {/* Testimonials - Will be loaded from backend */}
           <motion.div variants={itemVariants} className="mt-20">
             <h2 className="text-3xl font-bold mb-8">What Students Say</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-              {[
-                {
-                  name: 'Alex',
-                  avatar: '😎',
-                  text: 'AR lessons made coding so much easier to understand!',
-                  rating: 5,
-                },
-                {
-                  name: 'Sarah',
-                  avatar: '🌟',
-                  text: 'The gamification keeps me motivated every day.',
-                  rating: 5,
-                },
-                {
-                  name: 'Mike',
-                  avatar: '🚀',
-                  text: 'Best coding platform for visual learners!',
-                  rating: 5,
-                },
-              ].map((testimonial, index) => (
+              {[].map((testimonial, index) => (
                 <motion.div
                   key={index}
                   variants={itemVariants}

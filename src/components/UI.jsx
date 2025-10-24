@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { forwardRef } from 'react';
 
 /**
  * Primary Button Component with Framer Motion animations
@@ -49,9 +50,10 @@ export const Button = ({
 /**
  * Animated Card Component with glassmorphism
  */
-export const Card = ({ children, className = '', hover = true, glow = false, ...props }) => {
+export const Card = forwardRef(({ children, className = '', hover = true, glow = false, ...props }, ref) => {
   return (
     <motion.div
+      ref={ref}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={hover ? { y: -5, boxShadow: glow ? '0 0 30px rgba(99, 102, 241, 0.5)' : undefined } : {}}
@@ -61,7 +63,9 @@ export const Card = ({ children, className = '', hover = true, glow = false, ...
       {children}
     </motion.div>
   );
-};
+});
+
+Card.displayName = 'Card';
 
 /**
  * Progress Bar Component with animated fill

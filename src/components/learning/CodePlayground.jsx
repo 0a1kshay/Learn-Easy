@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play, RotateCcw, Save, Share2, Copy, Check } from 'lucide-react';
 import Editor from '@monaco-editor/react';
+import { codeAPI } from '../../services/api';
 
 /**
  * Code Playground Component
@@ -31,28 +32,60 @@ console.log(greet("Coder"));
     { id: 'html', name: 'HTML', icon: '📄' },
   ];
 
-  const runCode = () => {
+  const runCode = async () => {
     setIsRunning(true);
-    setOutput('');
+    setOutput('Running...');
 
     try {
-      // Capture console.log outputs
-      const logs = [];
-      const originalLog = console.log;
-      console.log = (...args) => {
-        logs.push(args.join(' '));
-      };
-
-      // Execute code
-      // eslint-disable-next-line no-eval
-      eval(code);
-
-      // Restore console.log
-      console.log = originalLog;
-
-      setOutput(logs.length > 0 ? logs.join('\n') : 'Code executed successfully! (No output)');
+      console.log('Executing code:', { code, language });
+      
+      // Call backend API to execute code
+      const result = await codeAPI.execute(code, language, '');
+      
+      console.log('Execution result:', result);
+      
+      if (result.success && result.data) {
+        const executionData = result.data;
+        let outputText = '';
+        
+        // Check for compilation errors
+        if (executionData.compile_output && executionData.compile_output.trim()) {
+          outputText = `Compilation Error:\n${executionData.compile_output}`;
+          setOutput(outputText);
+          return;
+        }
+        
+        // Check for runtime errors
+        if (executionData.stderr && executionData.stderr.trim()) {
+          outputText = `Error:\n${executionData.stderr}`;
+          setOutput(outputText);
+          return;
+        }
+        
+        // Check for standard output
+        if (executionData.stdout && executionData.stdout.trim()) {
+          outputText = executionData.stdout;
+        } else if (executionData.status === 'Accepted' || executionData.exit_code === 0) {
+          outputText = '✅ Code executed successfully! (No output)';
+        } else {
+          outputText = `Status: ${executionData.status}\nExit Code: ${executionData.exit_code}`;
+        }
+        
+        // Add execution stats
+        if (executionData.time !== undefined) {
+          outputText += `\n\n⏱️ Execution time: ${executionData.time}s`;
+        }
+        if (executionData.memory !== undefined) {
+          outputText += `\n💾 Memory used: ${executionData.memory} KB`;
+        }
+        
+        setOutput(outputText);
+      } else {
+        setOutput(`❌ Error: ${result.error || result.message || 'Failed to execute code'}`);
+      }
     } catch (error) {
-      setOutput(`Error: ${error.message}`);
+      console.error('Code execution error:', error);
+      setOutput(`❌ Connection Error: ${error.message || 'Failed to connect to code execution service'}\n\nMake sure the backend server is running on http://localhost:5000`);
     } finally {
       setIsRunning(false);
     }
